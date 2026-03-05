@@ -57,7 +57,7 @@ User Request:
 {query}
 """
 
-    result = llm.invoke({
+    result = agent_executor.invoke({
         "input": execution_prompt
     })
 

@@ -17,6 +17,7 @@ class AgentRequest(BaseModel):
 class AgentResponse(BaseModel):
     request_id: str
     response: str
+    output: str
 
 
 
