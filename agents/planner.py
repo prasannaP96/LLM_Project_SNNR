@@ -1,34 +1,46 @@
-# agents/planner.py
-
+from langchain_core.prompts import ChatPromptTemplate
 from config import get_llm
-from memory.memory import add_step
 
 llm = get_llm()
+
+planner_prompt = ChatPromptTemplate.from_template(
+"""
+You are a DevOps AI planner.
+
+Break the user query into concrete, actionable steps that map directly to available tools.
+
+Available tools and their usage:
+- get_current_time: Use when asking for current date/time
+- analyze_logs: Use when analyzing application logs for errors/warnings
+- airflow_dag_status: Use with a DAG ID (like 'etl_pipeline') to check if it's running
+- validate_sql: Use with the exact SQL query to check if syntax is valid
+- data_quality_check: Use with a CSV file path to check data quality
+
+User Query:
+{query}
+
+Create numbered steps that directly use these tools. If SQL is mentioned, include the full SQL query in the step.
+If a DAG is mentioned, use the specific DAG name. Format each step clearly and concisely.
+
+Example:
+Query: "Is this SQL valid: SELECT * FROM users WHERE id = 1"
+Steps:
+1. Validate SQL: SELECT * FROM users WHERE id = 1
+"""
+)
 
 
 def planner_node(state):
 
-    user_query = state["input"]
+    query = state["input"]
 
-    prompt = f"""
-    You are a planner agent.
+    chain = planner_prompt | llm
 
-    Break the task into steps.
+    response = chain.invoke({"query": query})
 
-    User Query:
-    {user_query}
+    plan = response.content.split("\n")
 
-    Return execution steps.
-"""
-
-    response = llm.invoke(prompt)
-
-    plan = response.content
-
-    add_step(plan)
-
-    state["plan"] = plan
-
-    #print(state["plan"])
-
-    return state
+    return {
+        "plan": plan,
+        "step_index": 0,
+    }

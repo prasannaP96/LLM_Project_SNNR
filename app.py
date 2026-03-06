@@ -1,9 +1,10 @@
 from fastapi import FastAPI
-from pydantic import BaseModel #
-from graph.agent_graph import build_agent_graph
+from pydantic import BaseModel
+from graph.agent_graph import build_graph
 import uuid
+import uvicorn
 
-agent = build_agent_graph()
+agent = build_graph()
 
 app = FastAPI(
     title="Agentic AI API",
@@ -17,8 +18,7 @@ class AgentRequest(BaseModel):
 class AgentResponse(BaseModel):
     request_id: str
     response: str
-    output: str
-
+    plan: list
 
 
 @app.get("/health")
@@ -31,11 +31,23 @@ def run_agent(request: AgentRequest):
 
     request_id = str(uuid.uuid4())
 
-    result = agent.invoke({
-        "input": request.query
-    })
+    initial_state = {
+        "input": request.query,
+        "plan": [],
+        "step_index": 0,
+        "result": None,
+        "decision": None
+    }
+
+    # Invoke agent with recursion limit to prevent infinite loops
+    result = agent.invoke(initial_state, config={"recursion_limit": 100})
 
     return AgentResponse(
         request_id=request_id,
-        response=result["output"]
+        response=result.get("result", ""),
+        plan=result.get("plan", [])
     )
+
+
+# if __name__ == "__main__":
+#     uvicorn.run(app, host="0.0.0.0", port=8000)

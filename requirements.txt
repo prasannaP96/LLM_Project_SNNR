@@ -7,3 +7,6 @@ langchain-community
 langchain-groq
 python-dotenv
 pydantic
+groq
+pandas
+sqlparse
